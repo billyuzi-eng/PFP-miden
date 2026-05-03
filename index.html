@@ -187,18 +187,14 @@ function loadMidenLogo(cb) {
   i.src = 'https://cdn.prod.website-files.com/696f30104ad6945a358d99b2/6971b09867332c971e4516b3_miden-logo.svg';
 }
 
-// ─── HALFTONE / RISOGRAPH FILTER ────────────────────────────────────────────
-// Converts the user photo into a monochrome orange-on-cream halftone look
-// matching the reference image style.
+// ─── HALFTONE / RISOGRAPH FILTER ─────────────────────────────────────────────
 
 function applyHalftoneStyle(sourceImg, diameter) {
-  // Step 1: draw source image into an offscreen canvas (square crop)
   const size = Math.round(diameter * 2);
   const off = document.createElement('canvas');
   off.width = off.height = size;
   const octx = off.getContext('2d');
 
-  // fill cream background
   octx.fillStyle = '#f5ede0';
   octx.fillRect(0, 0, size, size);
 
@@ -207,41 +203,31 @@ function applyHalftoneStyle(sourceImg, diameter) {
   const dw = sw * sc, dh = sh * sc;
   octx.drawImage(sourceImg, size / 2 - dw / 2, size / 2 - dh / 2, dw, dh);
 
-  // Step 2: get pixel data → convert to luminance
   const imgData = octx.getImageData(0, 0, size, size);
   const pixels = imgData.data;
 
-  // Step 3: draw halftone onto result canvas
   const res = document.createElement('canvas');
   res.width = res.height = size;
   const rctx = res.getContext('2d');
 
-  // cream base
   rctx.fillStyle = '#f5ede0';
   rctx.fillRect(0, 0, size, size);
 
-  // radial vignette to give the "circle glow" like the reference
   const vign = rctx.createRadialGradient(size/2, size/2, size*0.15, size/2, size/2, size*0.55);
   vign.addColorStop(0, 'rgba(245,220,180,0)');
   vign.addColorStop(1, 'rgba(245,220,180,0.85)');
 
-  const dotSpacing = 8; // halftone grid spacing in px
-  const orangeR = 232, orangeG = 84, orangeB = 10;
+  const dotSpacing = 8;
 
-  rctx.fillStyle = `rgb(${orangeR},${orangeG},${orangeB})`;
+  rctx.fillStyle = 'rgb(232,84,10)';
 
   for (let y = 0; y < size; y += dotSpacing) {
     for (let x = 0; x < size; x += dotSpacing) {
-      // sample pixel at center of this cell
       const px = Math.min(x + Math.floor(dotSpacing / 2), size - 1);
       const py = Math.min(y + Math.floor(dotSpacing / 2), size - 1);
       const idx = (py * size + px) * 4;
       const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
-
-      // luminance 0 (black) → 1 (white)
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
-      // invert: dark areas → large dots, light areas → small dots
       const maxR = dotSpacing * 0.62;
       const dotR = maxR * (1 - lum);
 
@@ -253,19 +239,19 @@ function applyHalftoneStyle(sourceImg, diameter) {
     }
   }
 
-  // overlay vignette
   rctx.fillStyle = vign;
   rctx.fillRect(0, 0, size, size);
 
   return res;
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 function render() {
   cv.width = S; cv.height = S;
   ctx.clearRect(0, 0, S, S);
   drawBg();
-  drawUserPhoto();   // now draws the halftone version
+  drawUserPhoto();
   drawFrame();
   loadMidenLogo(logo => {
     drawMidenBranding(logo);
@@ -332,50 +318,30 @@ function drawBg() {
 function drawCube(cx, cy, sz, top, left, right) {
   const h = sz * 0.58;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - h);
-  ctx.lineTo(cx + sz, cy - h/2);
-  ctx.lineTo(cx + sz, cy + h/2);
-  ctx.lineTo(cx, cy + h);
-  ctx.lineTo(cx - sz, cy + h/2);
-  ctx.lineTo(cx - sz, cy - h/2);
-  ctx.closePath();
-  ctx.fillStyle = top;
-  ctx.fill();
+  ctx.moveTo(cx, cy - h); ctx.lineTo(cx + sz, cy - h/2); ctx.lineTo(cx + sz, cy + h/2);
+  ctx.lineTo(cx, cy + h); ctx.lineTo(cx - sz, cy + h/2); ctx.lineTo(cx - sz, cy - h/2);
+  ctx.closePath(); ctx.fillStyle = top; ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(cx, cy + h);
-  ctx.lineTo(cx + sz, cy + h/2);
-  ctx.lineTo(cx + sz, cy + h/2 + h);
-  ctx.lineTo(cx, cy + h*2);
-  ctx.closePath();
-  ctx.fillStyle = right;
-  ctx.fill();
+  ctx.moveTo(cx, cy + h); ctx.lineTo(cx + sz, cy + h/2);
+  ctx.lineTo(cx + sz, cy + h/2 + h); ctx.lineTo(cx, cy + h*2);
+  ctx.closePath(); ctx.fillStyle = right; ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(cx, cy + h);
-  ctx.lineTo(cx - sz, cy + h/2);
-  ctx.lineTo(cx - sz, cy + h/2 + h);
-  ctx.lineTo(cx, cy + h*2);
-  ctx.closePath();
-  ctx.fillStyle = left;
-  ctx.fill();
+  ctx.moveTo(cx, cy + h); ctx.lineTo(cx - sz, cy + h/2);
+  ctx.lineTo(cx - sz, cy + h/2 + h); ctx.lineTo(cx, cy + h*2);
+  ctx.closePath(); ctx.fillStyle = left; ctx.fill();
 }
 
 function drawUserPhoto() {
   const r = S * 0.38;
   const cx = S / 2, cy = S / 2;
-
-  // Generate halftone version of the photo
   const halftone = applyHalftoneStyle(img, r);
-
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
-
-  // Draw the halftone canvas centered in the circle
   ctx.drawImage(halftone, cx - r, cy - r, r * 2, r * 2);
-
   ctx.restore();
 }
 
@@ -386,49 +352,39 @@ function drawFrame() {
   const dimColor = selFr === 'orange' ? 'rgba(232,84,10,0.3)' : 'rgba(240,236,228,0.25)';
 
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = color; ctx.lineWidth = 3.5;
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
 
-  ctx.strokeStyle = dimColor;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = dimColor; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI*2); ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, cy, r + 22, 0, Math.PI*2); ctx.stroke();
 
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  const ticks = 24;
-  for (let i = 0; i < ticks; i++) {
-    const angle = (i / ticks) * Math.PI * 2 - Math.PI/2;
-    const inner = r + 16, outer = r + 22;
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  for (let i = 0; i < 24; i++) {
+    const angle = (i / 24) * Math.PI * 2 - Math.PI/2;
     ctx.beginPath();
-    ctx.moveTo(cx + inner*Math.cos(angle), cy + inner*Math.sin(angle));
-    ctx.lineTo(cx + outer*Math.cos(angle), cy + outer*Math.sin(angle));
+    ctx.moveTo(cx + (r+16)*Math.cos(angle), cy + (r+16)*Math.sin(angle));
+    ctx.lineTo(cx + (r+22)*Math.cos(angle), cy + (r+22)*Math.sin(angle));
     ctx.stroke();
   }
 
-  ctx.strokeStyle = dimColor;
-  ctx.lineWidth = 1;
-  const dotR = r + 32;
+  ctx.strokeStyle = dimColor; ctx.lineWidth = 1;
   [0, Math.PI/2, Math.PI, Math.PI*1.5].forEach(a => {
-    ctx.beginPath(); ctx.arc(cx + dotR*Math.cos(a), cy + dotR*Math.sin(a), 4, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + (r+32)*Math.cos(a), cy + (r+32)*Math.sin(a), 4, 0, Math.PI*2); ctx.stroke();
   });
   ctx.restore();
 }
 
 function drawMidenBranding(logo) {
   if (logo) {
-    const lw = 160, lh = 40;
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(logo, S/2 - lw/2, 38, lw, lh);
+    ctx.save(); ctx.globalAlpha = 0.9;
+    ctx.drawImage(logo, S/2 - 80, 38, 160, 40);
     ctx.restore();
   } else {
     ctx.save();
     ctx.fillStyle = '#e8540a';
     ctx.font = '700 28px Orbitron, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('MIDEN', S/2, 58);
     ctx.restore();
   }
@@ -436,25 +392,14 @@ function drawMidenBranding(logo) {
 
 function drawBadge() {
   if (selBd === 'none') return;
-  let label = '';
-  if (selBd === 'miden') label = 'Tester';
-  else if (selBd === 'builder') label = 'BUILDER';
-  else if (selBd === 'creator') label = 'CONTENT CREATOR';
-  else if (selBd === 'dev') label = 'DEVELOPER';
-
+  const labels = { miden: 'Tester', builder: 'BUILDER', creator: 'CONTENT CREATOR', dev: 'DEVELOPER' };
+  const label = labels[selBd];
   ctx.save();
   ctx.font = '600 18px Orbitron, monospace';
   const tw = ctx.measureText(label).width;
-  const bw = tw + 36, bh = 36;
-  const bx = S/2 - bw/2, by = S - 88;
-
-  ctx.fillStyle = '#e8540a';
-  rrect(bx, by, bw, bh, 5);
-  ctx.fill();
-
-  ctx.fillStyle = '#0d0d0d';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  const bw = tw + 36, bh = 36, bx = S/2 - bw/2, by = S - 88;
+  ctx.fillStyle = '#e8540a'; rrect(bx, by, bw, bh, 5); ctx.fill();
+  ctx.fillStyle = '#0d0d0d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, S/2, by + bh/2 + 1);
   ctx.restore();
 }
@@ -464,38 +409,21 @@ function drawName() {
   if (!name) return;
   ctx.save();
   ctx.font = '500 26px Share Tech Mono, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const tw = ctx.measureText(name).width;
-  const pw = tw + 28, ph = 36;
-  const px = S/2 - pw/2, py = S - 44;
-
-  ctx.fillStyle = 'rgba(13,13,13,0.75)';
-  rrect(px, py, pw, ph, 4);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(232,84,10,0.5)';
-  ctx.lineWidth = 1;
-  rrect(px, py, pw, ph, 4);
-  ctx.stroke();
-
-  ctx.fillStyle = '#f0ece4';
-  ctx.fillText(name, S/2, py + ph/2 + 1);
+  const pw = tw + 28, ph = 36, px = S/2 - pw/2, py = S - 44;
+  ctx.fillStyle = 'rgba(13,13,13,0.75)'; rrect(px, py, pw, ph, 4); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,84,10,0.5)'; ctx.lineWidth = 1; rrect(px, py, pw, ph, 4); ctx.stroke();
+  ctx.fillStyle = '#f0ece4'; ctx.fillText(name, S/2, py + ph/2 + 1);
   ctx.restore();
 }
 
 function rrect(x, y, w, h, r) {
   ctx.beginPath();
-  ctx.moveTo(x+r, y);
-  ctx.lineTo(x+w-r, y);
-  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
-  ctx.lineTo(x+w, y+h-r);
-  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
-  ctx.lineTo(x+r, y+h);
-  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
-  ctx.lineTo(x, y+r);
-  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
   ctx.closePath();
 }
 </script>
