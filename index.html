@@ -4,131 +4,499 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Miden PFP Generator</title>
-
-  <style>
-    body {
-      background: #0d0d0d;
-      color: #f0ece4;
-      font-family: monospace;
-      text-align: center;
-      padding: 40px;
-    }
-
-    input, button {
-      margin-top: 10px;
-      padding: 10px;
-      background: #111;
-      border: 1px solid #333;
-      color: white;
-    }
-
-    canvas {
-      margin-top: 20px;
-      border: 2px solid #333;
-      background: white;
-      width: 400px;
-      height: 400px;
-    }
-  </style>
 </head>
 
 <body>
 
-<h2>Miden PFP Generator</h2>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700&display=swap');
 
-<input type="file" id="file">
-<br>
-<button onclick="generate()">Generate</button>
-<br>
-<canvas id="cv"></canvas>
-<br>
-<button onclick="download()">Download</button>
+* { box-sizing: border-box; }
+
+.w { background: #0d0d0d; border-radius: 16px; padding: 28px; font-family: 'Share Tech Mono', monospace; color: #f0ece4; }
+
+.top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-logo { height: 28px; }
+.brand-tag { font-size: 10px; letter-spacing: 3px; color: #5a5040; text-transform: uppercase; }
+
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media(max-width:560px){ .layout { grid-template-columns:1fr; } }
+
+.section-label { font-size: 10px; letter-spacing: 2px; color: #5a5040; margin: 0 0 10px; text-transform: uppercase; }
+
+.upload-zone { border: 1px dashed #2a2520; border-radius: 8px; background: #111; padding: 24px 12px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; position: relative; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.upload-zone:hover, .upload-zone.over { border-color: #e8540a; background: #181210; }
+.upload-icon { color: #e8540a; font-size: 22px; }
+.upload-text { font-size: 11px; color: #5a5040; line-height: 1.6; }
+.upload-text strong { color: #b84208; display: block; font-size: 12px; }
+#file-in { position: absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+
+.ctrl-block { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.ctrl-row { display: flex; flex-direction: column; gap: 5px; }
+.opts { display: flex; gap: 6px; flex-wrap: wrap; }
+.opt { font-family: 'Share Tech Mono', monospace; font-size: 11px; padding: 5px 11px; background: #111; border: 1px solid #2a2520; border-radius: 4px; color: #5a5040; cursor: pointer; transition: all .15s; letter-spacing: 1px; }
+.opt:hover { border-color: #e8540a; color: #e8540a; }
+.opt.on { border-color: #e8540a; color: #0d0d0d; background: #e8540a; }
+
+.name-input { width: 100%; font-family: 'Share Tech Mono', monospace; font-size: 13px; padding: 9px 12px; background: #111; border: 1px solid #2a2520; border-radius: 6px; color: #f0ece4; outline: none; transition: border-color .2s; letter-spacing: 1px; }
+.name-input:focus { border-color: #e8540a; }
+.name-input::placeholder { color: #2a2520; }
+
+.gen-btn { width: 100%; margin-top: 6px; padding: 13px; font-family: 'Orbitron', monospace; font-size: 12px; font-weight: 700; letter-spacing: 3px; background: transparent; border: 1px solid #e8540a; color: #e8540a; border-radius: 6px; cursor: pointer; transition: all .2s; text-transform: uppercase; }
+.gen-btn:hover:not(:disabled) { background: #e8540a; color: #0d0d0d; }
+.gen-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+.preview-col { display: flex; flex-direction: column; gap: 12px; }
+.cv-wrap { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid #2a2520; background: #111; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.cv-ph { text-align: center; color: #2a2520; font-size: 11px; letter-spacing: 1px; line-height: 2.2; }
+#pfp-cv { width: 100%; height: 100%; display: none; }
+
+.dl-btn { width: 100%; padding: 11px; font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 2px; background: transparent; border: 1px solid #2a2520; color: #5a5040; border-radius: 6px; cursor: pointer; transition: all .2s; }
+.dl-btn:hover:not(:disabled) { border-color: #e8540a; color: #e8540a; }
+.dl-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+.tip { font-size: 10px; color: #2a2520; text-align: center; letter-spacing: 1px; margin-top: 14px; }
+</style>
+
+<div class="w">
+  <h2 class="sr-only" style="position:absolute;left:-9999px">Miden PFP Generator — upload a photo and get a Miden-branded profile picture</h2>
+  <div class="top-bar">
+    <div class="brand">
+      <img class="brand-logo" src="https://cdn.prod.website-files.com/696f30104ad6945a358d99b2/6971b09867332c971e4516b3_miden-logo.svg" alt="Miden" crossorigin="anonymous">
+    </div>
+    <span class="brand-tag">PFP Generator</span>
+  </div>
+
+  <div class="layout">
+    <div>
+      <p class="section-label">// 01. Upload your photo</p>
+      <div class="upload-zone" id="dz">
+        <input type="file" id="file-in" accept="image/*">
+        <div class="upload-icon">↑</div>
+        <div class="upload-text"><strong>Click or drag & drop</strong>JPG · PNG · WEBP</div>
+      </div>
+
+      <div class="ctrl-block">
+        <p class="section-label" style="margin:0">// 02. Customize</p>
+
+        <div class="ctrl-row">
+          <span class="section-label" style="margin:0">Your name</span>
+          <input class="name-input" id="usr-name" type="text" placeholder="e.g. 0x_Alice" maxlength="22">
+        </div>
+
+        <div class="ctrl-row">
+          <span class="section-label" style="margin:0">Background</span>
+          <div class="opts" id="bg-opts">
+            <button class="opt on" data-v="grid">Grid</button>
+            <button class="opt" data-v="cubes">Cubes</button>
+            <button class="opt" data-v="circuit">Circuit</button>
+            <button class="opt" data-v="noise">Noise</button>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <span class="section-label" style="margin:0">Frame</span>
+          <div class="opts" id="fr-opts">
+            <button class="opt on" data-v="orange">Orange</button>
+            <button class="opt" data-v="white">White</button>
+            <button class="opt" data-v="none">None</button>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <span class="section-label" style="margin:0">Badge</span>
+          <div class="opts" id="bd-opts">
+            <button class="opt on" data-v="miden">Tester</button>
+            <button class="opt" data-v="builder">Builder</button>
+            <button class="opt" data-v="creator">Creator</button>
+            <button class="opt" data-v="dev">Developer</button>
+            <button class="opt" data-v="none">None</button>
+          </div>
+        </div>
+
+        <button class="gen-btn" id="gen-btn" disabled>Generate PFP</button>
+      </div>
+    </div>
+
+    <div class="preview-col">
+      <p class="section-label">// 03. Preview</p>
+      <div class="cv-wrap">
+        <div class="cv-ph" id="cv-ph">AWAITING<br>UPLOAD...</div>
+        <canvas id="pfp-cv"></canvas>
+      </div>
+      <button class="dl-btn" id="dl-btn" disabled>⬇ Download 800×800 PNG</button>
+    </div>
+  </div>
+  <p class="tip">// processed entirely in your browser — no data is sent anywhere //</p>
+</div>
 
 <script>
 const S = 800;
-const cv = document.getElementById("cv");
-const ctx = cv.getContext("2d");
+const fileIn = document.getElementById('file-in');
+const dz = document.getElementById('dz');
+const genBtn = document.getElementById('gen-btn');
+const dlBtn = document.getElementById('dl-btn');
+const cv = document.getElementById('pfp-cv');
+const ctx = cv.getContext('2d');
+const cvPh = document.getElementById('cv-ph');
+const nameIn = document.getElementById('usr-name');
 
 let img = null;
+let selBg = 'grid', selFr = 'orange', selBd = 'miden';
+let midenLogoImg = null;
 
-document.getElementById("file").addEventListener("change", e => {
-  const file = e.target.files[0];
-  if (!file) return;
+function optGroup(id, setter) {
+  document.getElementById(id).querySelectorAll('.opt').forEach(b => {
+    b.addEventListener('click', () => {
+      document.getElementById(id).querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      setter(b.dataset.v);
+      if (img) render();
+    });
+  });
+}
+optGroup('bg-opts', v => selBg = v);
+optGroup('fr-opts', v => selFr = v);
+optGroup('bd-opts', v => selBd = v);
+nameIn.addEventListener('input', () => { if (img) render(); });
 
-  const reader = new FileReader();
-  reader.onload = ev => {
+fileIn.addEventListener('change', e => { if (e.target.files[0]) loadImg(e.target.files[0]); });
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files[0]) loadImg(e.dataTransfer.files[0]); });
+genBtn.addEventListener('click', render);
+dlBtn.addEventListener('click', () => { const a = document.createElement('a'); a.download = 'miden-pfp.png'; a.href = cv.toDataURL('image/png'); a.click(); });
+
+function loadImg(file) {
+  const r = new FileReader();
+  r.onload = ev => {
     const i = new Image();
-    i.onload = () => img = i;
+    i.onload = () => { img = i; genBtn.disabled = false; render(); };
     i.src = ev.target.result;
   };
-  reader.readAsDataURL(file);
-});
+  r.readAsDataURL(file);
+}
 
-function generate() {
-  if (!img) return;
+function loadMidenLogo(cb) {
+  if (midenLogoImg) { cb(midenLogoImg); return; }
+  const i = new Image();
+  i.crossOrigin = 'anonymous';
+  i.onload = () => { midenLogoImg = i; cb(i); };
+  i.onerror = () => cb(null);
+  i.src = 'https://cdn.prod.website-files.com/696f30104ad6945a358d99b2/6971b09867332c971e4516b3_miden-logo.svg';
+}
 
-  cv.width = S;
-  cv.height = S;
+// ─── HALFTONE / RISOGRAPH FILTER ────────────────────────────────────────────
+// Converts the user photo into a monochrome orange-on-cream halftone look
+// matching the reference image style.
 
-  const r = S * 0.38;
-  const cx = S / 2;
-  const cy = S / 2;
+function applyHalftoneStyle(sourceImg, diameter) {
+  // Step 1: draw source image into an offscreen canvas (square crop)
+  const size = Math.round(diameter * 2);
+  const off = document.createElement('canvas');
+  off.width = off.height = size;
+  const octx = off.getContext('2d');
 
-  const temp = document.createElement("canvas");
-  const tctx = temp.getContext("2d");
+  // fill cream background
+  octx.fillStyle = '#f5ede0';
+  octx.fillRect(0, 0, size, size);
 
-  const size = r * 2;
-  temp.width = size;
-  temp.height = size;
-
-  const sw = img.width, sh = img.height;
+  const sw = sourceImg.width, sh = sourceImg.height;
   const sc = Math.max(size / sw, size / sh);
   const dw = sw * sc, dh = sh * sc;
+  octx.drawImage(sourceImg, size / 2 - dw / 2, size / 2 - dh / 2, dw, dh);
 
-  tctx.drawImage(img, (size - dw)/2, (size - dh)/2, dw, dh);
+  // Step 2: get pixel data → convert to luminance
+  const imgData = octx.getImageData(0, 0, size, size);
+  const pixels = imgData.data;
 
-  let imageData = tctx.getImageData(0, 0, size, size);
-  let data = imageData.data;
+  // Step 3: draw halftone onto result canvas
+  const res = document.createElement('canvas');
+  res.width = res.height = size;
+  const rctx = res.getContext('2d');
 
-  for (let i = 0; i < data.length; i += 4) {
-    let gray = data[i]*0.3 + data[i+1]*0.59 + data[i+2]*0.11;
-    gray = gray > 140 ? 255 : 0;
-    data[i] = data[i+1] = data[i+2] = gray;
-  }
+  // cream base
+  rctx.fillStyle = '#f5ede0';
+  rctx.fillRect(0, 0, size, size);
 
-  tctx.putImageData(imageData, 0, 0);
+  // radial vignette to give the "circle glow" like the reference
+  const vign = rctx.createRadialGradient(size/2, size/2, size*0.15, size/2, size/2, size*0.55);
+  vign.addColorStop(0, 'rgba(245,220,180,0)');
+  vign.addColorStop(1, 'rgba(245,220,180,0.85)');
 
-  tctx.fillStyle = "white";
-  tctx.fillRect(0, 0, size, size);
+  const dotSpacing = 8; // halftone grid spacing in px
+  const orangeR = 232, orangeG = 84, orangeB = 10;
 
-  const dotSize = 6;
+  rctx.fillStyle = `rgb(${orangeR},${orangeG},${orangeB})`;
 
-  for (let y = 0; y < size; y += dotSize) {
-    for (let x = 0; x < size; x += dotSize) {
-      const pixel = imageData.data[(y * size + x) * 4];
-      const radius = (1 - pixel / 255) * (dotSize / 2);
+  for (let y = 0; y < size; y += dotSpacing) {
+    for (let x = 0; x < size; x += dotSpacing) {
+      // sample pixel at center of this cell
+      const px = Math.min(x + Math.floor(dotSpacing / 2), size - 1);
+      const py = Math.min(y + Math.floor(dotSpacing / 2), size - 1);
+      const idx = (py * size + px) * 4;
+      const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
 
-      tctx.beginPath();
-      tctx.arc(x, y, radius, 0, Math.PI * 2);
-      tctx.fillStyle = "#e8540a";
-      tctx.fill();
+      // luminance 0 (black) → 1 (white)
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+      // invert: dark areas → large dots, light areas → small dots
+      const maxR = dotSpacing * 0.62;
+      const dotR = maxR * (1 - lum);
+
+      if (dotR > 0.5) {
+        rctx.beginPath();
+        rctx.arc(x + dotSpacing / 2, y + dotSpacing / 2, dotR, 0, Math.PI * 2);
+        rctx.fill();
+      }
     }
   }
 
-  ctx.clearRect(0, 0, S, S);
+  // overlay vignette
+  rctx.fillStyle = vign;
+  rctx.fillRect(0, 0, size, size);
 
+  return res;
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+function render() {
+  cv.width = S; cv.height = S;
+  ctx.clearRect(0, 0, S, S);
+  drawBg();
+  drawUserPhoto();   // now draws the halftone version
+  drawFrame();
+  loadMidenLogo(logo => {
+    drawMidenBranding(logo);
+    drawBadge();
+    drawName();
+    cvPh.style.display = 'none';
+    cv.style.display = 'block';
+    dlBtn.disabled = false;
+  });
+}
+
+function drawBg() {
+  ctx.fillStyle = '#0d0d0d';
+  ctx.fillRect(0, 0, S, S);
+
+  if (selBg === 'grid') {
+    ctx.strokeStyle = 'rgba(232,84,10,0.12)';
+    ctx.lineWidth = 0.8;
+    for (let x = 0; x <= S; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S); ctx.stroke(); }
+    for (let y = 0; y <= S; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S,y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(232,84,10,0.22)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= S; x += 200) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S); ctx.stroke(); }
+    for (let y = 0; y <= S; y += 200) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S,y); ctx.stroke(); }
+
+  } else if (selBg === 'cubes') {
+    const cubeData = [[120,120,60],[300,80,45],[560,100,55],[680,200,40],[80,400,50],[200,580,42],[480,520,58],[660,480,38],[350,680,45],[600,680,50]];
+    cubeData.forEach(([cx,cy,sz]) => { drawCube(cx, cy, sz, 'rgba(232,84,10,0.18)', 'rgba(232,84,10,0.08)', 'rgba(232,84,10,0.13)'); });
+
+  } else if (selBg === 'circuit') {
+    ctx.strokeStyle = 'rgba(232,84,10,0.15)';
+    ctx.lineWidth = 1;
+    const segs = [[0,160,S,160],[0,640,S,640],[160,0,160,S],[640,0,640,S],[0,400,S,400],[400,0,400,S]];
+    segs.forEach(([x1,y1,x2,y2]) => { ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); });
+    const nodes = [[160,160],[160,400],[160,640],[400,160],[400,400],[400,640],[640,160],[640,400],[640,640]];
+    ctx.fillStyle = 'rgba(232,84,10,0.25)';
+    nodes.forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); });
+    ctx.strokeStyle = 'rgba(232,84,10,0.08)';
+    ctx.lineWidth = 0.5;
+    for (let x=0;x<=S;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,S);ctx.stroke();}
+    for (let y=0;y<=S;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(S,y);ctx.stroke();}
+
+  } else if (selBg === 'noise') {
+    for (let i = 0; i < 3000; i++) {
+      const x = Math.random()*S, y = Math.random()*S;
+      const a = Math.random()*0.35;
+      ctx.fillStyle = `rgba(232,84,10,${a})`;
+      ctx.fillRect(x, y, Math.random()*2+0.5, Math.random()*2+0.5);
+    }
+    const lg = ctx.createLinearGradient(0,0,S,S);
+    lg.addColorStop(0,'rgba(50,20,5,0.6)');
+    lg.addColorStop(1,'rgba(5,5,5,0.6)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0,0,S,S);
+  }
+
+  const vign = ctx.createRadialGradient(S/2,S/2,S*0.25,S/2,S/2,S*0.72);
+  vign.addColorStop(0,'rgba(0,0,0,0)');
+  vign.addColorStop(1,'rgba(0,0,0,0.75)');
+  ctx.fillStyle = vign;
+  ctx.fillRect(0,0,S,S);
+}
+
+function drawCube(cx, cy, sz, top, left, right) {
+  const h = sz * 0.58;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h);
+  ctx.lineTo(cx + sz, cy - h/2);
+  ctx.lineTo(cx + sz, cy + h/2);
+  ctx.lineTo(cx, cy + h);
+  ctx.lineTo(cx - sz, cy + h/2);
+  ctx.lineTo(cx - sz, cy - h/2);
+  ctx.closePath();
+  ctx.fillStyle = top;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + h);
+  ctx.lineTo(cx + sz, cy + h/2);
+  ctx.lineTo(cx + sz, cy + h/2 + h);
+  ctx.lineTo(cx, cy + h*2);
+  ctx.closePath();
+  ctx.fillStyle = right;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + h);
+  ctx.lineTo(cx - sz, cy + h/2);
+  ctx.lineTo(cx - sz, cy + h/2 + h);
+  ctx.lineTo(cx, cy + h*2);
+  ctx.closePath();
+  ctx.fillStyle = left;
+  ctx.fill();
+}
+
+function drawUserPhoto() {
+  const r = S * 0.38;
+  const cx = S / 2, cy = S / 2;
+
+  // Generate halftone version of the photo
+  const halftone = applyHalftoneStyle(img, r);
+
+  ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
 
-  ctx.drawImage(temp, cx - r, cy - r, size, size);
+  // Draw the halftone canvas centered in the circle
+  ctx.drawImage(halftone, cx - r, cy - r, r * 2, r * 2);
+
+  ctx.restore();
 }
 
-function download() {
-  const a = document.createElement("a");
-  a.download = "pfp.png";
-  a.href = cv.toDataURL();
-  a.click();
+function drawFrame() {
+  const cx = S/2, cy = S/2, r = S*0.38;
+  if (selFr === 'none') return;
+  const color = selFr === 'orange' ? '#e8540a' : '#f0ece4';
+  const dimColor = selFr === 'orange' ? 'rgba(232,84,10,0.3)' : 'rgba(240,236,228,0.25)';
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+
+  ctx.strokeStyle = dimColor;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r + 22, 0, Math.PI*2); ctx.stroke();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  const ticks = 24;
+  for (let i = 0; i < ticks; i++) {
+    const angle = (i / ticks) * Math.PI * 2 - Math.PI/2;
+    const inner = r + 16, outer = r + 22;
+    ctx.beginPath();
+    ctx.moveTo(cx + inner*Math.cos(angle), cy + inner*Math.sin(angle));
+    ctx.lineTo(cx + outer*Math.cos(angle), cy + outer*Math.sin(angle));
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = dimColor;
+  ctx.lineWidth = 1;
+  const dotR = r + 32;
+  [0, Math.PI/2, Math.PI, Math.PI*1.5].forEach(a => {
+    ctx.beginPath(); ctx.arc(cx + dotR*Math.cos(a), cy + dotR*Math.sin(a), 4, 0, Math.PI*2); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawMidenBranding(logo) {
+  if (logo) {
+    const lw = 160, lh = 40;
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(logo, S/2 - lw/2, 38, lw, lh);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.fillStyle = '#e8540a';
+    ctx.font = '700 28px Orbitron, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MIDEN', S/2, 58);
+    ctx.restore();
+  }
+}
+
+function drawBadge() {
+  if (selBd === 'none') return;
+  let label = '';
+  if (selBd === 'miden') label = 'Tester';
+  else if (selBd === 'builder') label = 'BUILDER';
+  else if (selBd === 'creator') label = 'CONTENT CREATOR';
+  else if (selBd === 'dev') label = 'DEVELOPER';
+
+  ctx.save();
+  ctx.font = '600 18px Orbitron, monospace';
+  const tw = ctx.measureText(label).width;
+  const bw = tw + 36, bh = 36;
+  const bx = S/2 - bw/2, by = S - 88;
+
+  ctx.fillStyle = '#e8540a';
+  rrect(bx, by, bw, bh, 5);
+  ctx.fill();
+
+  ctx.fillStyle = '#0d0d0d';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, S/2, by + bh/2 + 1);
+  ctx.restore();
+}
+
+function drawName() {
+  const name = nameIn.value.trim();
+  if (!name) return;
+  ctx.save();
+  ctx.font = '500 26px Share Tech Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const tw = ctx.measureText(name).width;
+  const pw = tw + 28, ph = 36;
+  const px = S/2 - pw/2, py = S - 44;
+
+  ctx.fillStyle = 'rgba(13,13,13,0.75)';
+  rrect(px, py, pw, ph, 4);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(232,84,10,0.5)';
+  ctx.lineWidth = 1;
+  rrect(px, py, pw, ph, 4);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f0ece4';
+  ctx.fillText(name, S/2, py + ph/2 + 1);
+  ctx.restore();
+}
+
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
 }
 </script>
 
