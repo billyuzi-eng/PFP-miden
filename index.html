@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Miden PFP Generator</title>
+
+  <style>
+    body {
+      background: #0d0d0d;
+      color: #f0ece4;
+      font-family: monospace;
+      text-align: center;
+      padding: 40px;
+    }
+
+    input, button {
+      margin-top: 10px;
+      padding: 10px;
+      background: #111;
+      border: 1px solid #333;
+      color: white;
+    }
+
+    canvas {
+      margin-top: 20px;
+      border: 2px solid #333;
+      background: white;
+      width: 400px;
+      height: 400px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>Miden PFP Generator</h2>
+
+<input type="file" id="file">
+<br>
+<button onclick="generate()">Generate</button>
+<br>
+<canvas id="cv"></canvas>
+<br>
+<button onclick="download()">Download</button>
+
+<script>
+const S = 800;
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+
+let img = null;
+
+document.getElementById("file").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const i = new Image();
+    i.onload = () => img = i;
+    i.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function generate() {
+  if (!img) return;
+
+  cv.width = S;
+  cv.height = S;
+
+  const r = S * 0.38;
+  const cx = S / 2;
+  const cy = S / 2;
+
+  const temp = document.createElement("canvas");
+  const tctx = temp.getContext("2d");
+
+  const size = r * 2;
+  temp.width = size;
+  temp.height = size;
+
+  const sw = img.width, sh = img.height;
+  const sc = Math.max(size / sw, size / sh);
+  const dw = sw * sc, dh = sh * sc;
+
+  tctx.drawImage(img, (size - dw)/2, (size - dh)/2, dw, dh);
+
+  let imageData = tctx.getImageData(0, 0, size, size);
+  let data = imageData.data;
+
+  for (let i = 0; i < data.length; i += 4) {
+    let gray = data[i]*0.3 + data[i+1]*0.59 + data[i+2]*0.11;
+    gray = gray > 140 ? 255 : 0;
+    data[i] = data[i+1] = data[i+2] = gray;
+  }
+
+  tctx.putImageData(imageData, 0, 0);
+
+  tctx.fillStyle = "white";
+  tctx.fillRect(0, 0, size, size);
+
+  const dotSize = 6;
+
+  for (let y = 0; y < size; y += dotSize) {
+    for (let x = 0; x < size; x += dotSize) {
+      const pixel = imageData.data[(y * size + x) * 4];
+      const radius = (1 - pixel / 255) * (dotSize / 2);
+
+      tctx.beginPath();
+      tctx.arc(x, y, radius, 0, Math.PI * 2);
+      tctx.fillStyle = "#e8540a";
+      tctx.fill();
+    }
+  }
+
+  ctx.clearRect(0, 0, S, S);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.drawImage(temp, cx - r, cy - r, size, size);
+}
+
+function download() {
+  const a = document.createElement("a");
+  a.download = "pfp.png";
+  a.href = cv.toDataURL();
+  a.click();
+}
+</script>
+
+</body>
+</html>
